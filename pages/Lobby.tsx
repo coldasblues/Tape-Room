@@ -365,32 +365,32 @@ const Lobby: React.FC = () => {
   return (
     <div className="min-h-screen w-full bg-[#050505]" onDragOver={onDragOver} onDragLeave={onDragLeave} onDrop={onDrop}>
       <CRTContainer>
-        <div className="flex flex-col h-full w-full p-6 relative">
+        <div className="flex flex-col h-full w-full p-3 sm:p-6 relative">
           
           {/* Header with Tabs */}
-          <div className="flex justify-between items-end border-b-2 border-green-900 pb-2 mb-4">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end border-b-2 border-green-900 pb-2 mb-4 gap-2">
             <div>
-                <h1 className="text-4xl text-green-500 font-bold tracking-widest text-glow">TAPE LOOP</h1>
-                <p className="text-green-800 text-sm uppercase">Interactive Cinema Engine</p>
+                <h1 className="text-2xl sm:text-4xl text-green-500 font-bold tracking-widest text-glow">TAPE LOOP</h1>
+                <p className="text-green-800 text-xs sm:text-sm uppercase">Interactive Cinema Engine</p>
             </div>
-            
-            <div className="flex gap-2">
-                <button 
+
+            <div className="flex gap-1 sm:gap-2 w-full sm:w-auto">
+                <button
                     onClick={() => setActiveTab('RENTAL')}
                     disabled={!settings.apiKey}
-                    className={`px-4 py-2 font-mono text-xl uppercase tracking-widest transition-colors ${activeTab === 'RENTAL' ? 'bg-green-900 text-green-100' : 'bg-black text-green-800 hover:text-green-500 border border-green-900'} disabled:opacity-50 disabled:cursor-not-allowed`}
+                    className={`flex-1 sm:flex-none px-2 sm:px-4 py-1.5 sm:py-2 font-mono text-sm sm:text-xl uppercase tracking-wider sm:tracking-widest transition-colors ${activeTab === 'RENTAL' ? 'bg-green-900 text-green-100' : 'bg-black text-green-800 hover:text-green-500 border border-green-900'} disabled:opacity-50 disabled:cursor-not-allowed`}
                 >
                     Rental
                 </button>
-                <button 
+                <button
                     onClick={() => navigate('/studio')}
-                    className="px-4 py-2 font-mono text-xl uppercase tracking-widest transition-colors bg-black text-green-800 hover:text-green-500 border border-green-900"
+                    className="flex-1 sm:flex-none px-2 sm:px-4 py-1.5 sm:py-2 font-mono text-sm sm:text-xl uppercase tracking-wider sm:tracking-widest transition-colors bg-black text-green-800 hover:text-green-500 border border-green-900"
                 >
                     Studio
                 </button>
-                <button 
+                <button
                     onClick={() => setActiveTab('SYSTEM')}
-                    className={`px-4 py-2 font-mono text-xl uppercase tracking-widest transition-colors ${activeTab === 'SYSTEM' ? 'bg-green-900 text-green-100' : 'bg-black text-green-800 hover:text-green-500 border border-green-900'} ${!settings.apiKey ? 'animate-pulse text-green-300 border-green-300' : ''}`}
+                    className={`flex-1 sm:flex-none px-2 sm:px-4 py-1.5 sm:py-2 font-mono text-sm sm:text-xl uppercase tracking-wider sm:tracking-widest transition-colors ${activeTab === 'SYSTEM' ? 'bg-green-900 text-green-100' : 'bg-black text-green-800 hover:text-green-500 border border-green-900'} ${!settings.apiKey ? 'animate-pulse text-green-300 border-green-300' : ''}`}
                 >
                     System
                 </button>
