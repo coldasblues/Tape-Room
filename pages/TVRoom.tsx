@@ -5,6 +5,7 @@ import TapeDeck, { TapeDeckHandle } from '../components/TapeDeck';
 import ControlPanel from '../components/ControlPanel';
 import NarrativeLog from '../components/NarrativeLog';
 import GenesisWizard from '../components/GenesisWizard';
+import LoadingGameHost from '../games/components/LoadingGameHost';
 import { GameState, StoryBeat, TapeFileSchema, AppSettings } from '../types';
 import { generateStoryBeat, generateVideoClip, generateGenesisBeat } from '../services/geminiService';
 import { createTapeBlob, readTapeData } from '../utils/tapeUtils';
@@ -67,6 +68,11 @@ const TVRoom: React.FC = () => {
   const [showWizard, setShowWizard] = useState(false);
   const [isGeneratingGenesis, setIsGeneratingGenesis] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
+
+  // Loading Game Host state
+  const [isVideoReady, setIsVideoReady] = useState(false);
+  const [pendingBeat, setPendingBeat] = useState<StoryBeat | null>(null);
+  const [pendingVideoUrl, setPendingVideoUrl] = useState<string | null>(null);
 
   // Determine if we need to show wizard
   useEffect(() => {
@@ -214,14 +220,13 @@ const TVRoom: React.FC = () => {
           }
       }
 
-      // 3. Reveal Everything (Text + Video) at once
+      // 3. Store pending content and signal video ready (let LoadingGameHost handle reveal)
+      setPendingBeat(nextBeat);
+      setPendingVideoUrl(newVideoUrl);
+      setIsVideoReady(true);
       setGameState(prev => ({
         ...prev,
-        currentBeat: nextBeat, // Now safe to show narrative
-        videoUrl: newVideoUrl,
-        isLoading: false,
-        loadingStage: status,
-        history: [...prev.history, nextBeat.narrative]
+        loadingStage: status === 'PLAYBACK' ? 'VIDEO READY' : status,
       }));
 
     } catch (error: any) {
@@ -253,6 +258,28 @@ const TVRoom: React.FC = () => {
   const handleStart = () => {
     setIsStarted(true);
     // If we already have a loaded tape, just resume playback/interaction state
+  };
+
+  // Get tape meta for loading experience config
+  const getTapeMeta = () => {
+    return (location.state?.tapeData as TapeFileSchema)?.meta;
+  };
+
+  // Handle when loading game completes - reveal the video
+  const handleGameComplete = () => {
+    if (pendingBeat) {
+      setGameState(prev => ({
+        ...prev,
+        currentBeat: pendingBeat,
+        videoUrl: pendingVideoUrl,
+        isLoading: false,
+        loadingStage: 'PLAYBACK',
+        history: [...prev.history, pendingBeat.narrative]
+      }));
+      setPendingBeat(null);
+      setPendingVideoUrl(null);
+      setIsVideoReady(false);
+    }
   };
 
   const handleChoice = (choiceId: string) => {
@@ -419,14 +446,28 @@ const TVRoom: React.FC = () => {
         </div>
 
         {/* Video Area */}
-        <TapeDeck 
-          ref={tapeDeckRef}
-          videoSrc={effectiveVideoSrc}
-          staticImageSrc={gameState.lastFrameBase64 ? `data:image/png;base64,${gameState.lastFrameBase64}` : null}
-          isProcessing={gameState.isLoading}
-          onEnded={() => {}}
-          loop={true}
-        />
+        <div className="relative">
+          <TapeDeck
+            ref={tapeDeckRef}
+            videoSrc={effectiveVideoSrc}
+            staticImageSrc={gameState.lastFrameBase64 ? `data:image/png;base64,${gameState.lastFrameBase64}` : null}
+            isProcessing={gameState.isLoading}
+            onEnded={() => {}}
+            loop={true}
+          />
+
+          {/* Loading Game Host Overlay */}
+          {gameState.isLoading && (
+            <div className="absolute inset-0 z-40">
+              <LoadingGameHost
+                tapeConfig={getTapeMeta()?.loadingExperience}
+                onGameComplete={handleGameComplete}
+                isVideoReady={isVideoReady}
+                loadingStage={gameState.loadingStage}
+              />
+            </div>
+          )}
+        </div>
 
         {/* Narrative Text */}
         <NarrativeLog 

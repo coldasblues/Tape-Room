@@ -341,7 +341,7 @@ export const generateGenesisBeat = async (
   params: { name: string; desc: string; setting: string; themes: string[] }
 ): Promise<StoryBeat> => {
   const apiKey = await getApiKey();
-  const ai = new GoogleGenAI({ apiKey });
+  const settings = await getSettings();
   const themeStr = params.themes.join(", ");
   const prompt = `
     SYSTEM: You are the Pilot Writer for an interactive TV show.
@@ -351,7 +351,62 @@ export const generateGenesisBeat = async (
     1. Narrative introduces character in setting.
     2. VisualPrompt MUST include physical description of character (not just name) and setting atmosphere.
     3. Provide 4 initial choices.
+
+    Respond with valid JSON in this exact format:
+    {"narrative": "...", "visualPrompt": "...", "choices": [{"id": "1", "text": "..."}, ...]}
   `;
+
+  // --- OPENROUTER SUPPORT ---
+  if (apiKey.startsWith('sk-or-')) {
+    console.log("[OpenRouter] Generating Genesis Beat...");
+    const modelId = settings.openRouterModel || 'google/gemini-2.0-flash-001';
+
+    const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${apiKey}`,
+        "HTTP-Referer": window.location.origin,
+        "X-Title": "Living TV Show",
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        model: modelId,
+        messages: [
+          { role: "system", content: SYSTEM_INSTRUCTION },
+          { role: "user", content: prompt }
+        ]
+      })
+    });
+
+    if (!response.ok) {
+      const errText = await response.text();
+      throw new Error(`OpenRouter Genesis Error: ${response.status} - ${errText}`);
+    }
+
+    const data = await response.json();
+    if (!data?.choices?.[0]?.message?.content) {
+      throw new Error("OpenRouter returned empty content for genesis.");
+    }
+
+    let text = data.choices[0].message.content;
+
+    // Robust JSON Extraction
+    const markdownMatch = text.match(/```json\s*([\s\S]*?)\s*```/);
+    if (markdownMatch) {
+      text = markdownMatch[1];
+    } else {
+      const jsonStartIndex = text.indexOf('{');
+      const jsonEndIndex = text.lastIndexOf('}');
+      if (jsonStartIndex !== -1 && jsonEndIndex !== -1) {
+        text = text.substring(jsonStartIndex, jsonEndIndex + 1);
+      }
+    }
+
+    return JSON.parse(text) as StoryBeat;
+  }
+
+  // --- GOOGLE GENAI (DEFAULT) ---
+  const ai = new GoogleGenAI({ apiKey });
 
   const response = await withRetry(() => ai.models.generateContent({
     model: "gemini-3-pro-preview",
@@ -370,7 +425,7 @@ export const generateGenesisBeat = async (
       },
     },
   })) as GenerateContentResponse;
-  
+
   if (!response.text) throw new Error("Failed to generate pilot.");
   return JSON.parse(response.text) as StoryBeat;
 };

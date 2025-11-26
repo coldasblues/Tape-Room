@@ -6,6 +6,12 @@ import { TapeFileSchema, Choice } from '../types';
 import { ANIMATION_STYLES, DEFAULT_NARRATIVE_INSTRUCTION, DEFAULT_VIDEO_TEMPLATE, COVER_ART_TAGS } from '../constants';
 import { smartGenerateImage } from '../services/smartGenerationService';
 import { getSettings } from '../services/storageService';
+import {
+  GAME_REGISTRY,
+  getInteractiveGames,
+  getPassiveAnimations,
+  GameConfig
+} from '../games/registry';
 
 const VISUAL_TAGS = [
   "Cinematic Lighting", "Depth of Field", "Slow Zoom", 
@@ -36,6 +42,12 @@ const TapeStudio: React.FC = () => {
   const [videoTemplate, setVideoTemplate] = useState(DEFAULT_VIDEO_TEMPLATE);
   const [showAdvanced, setShowAdvanced] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Loading Experience State
+  const [loadingType, setLoadingType] = useState<'none' | 'animation' | 'minigame'>('none');
+  const [selectedGameId, setSelectedGameId] = useState<string>('');
+  const [gameDifficulty, setGameDifficulty] = useState<'chill' | 'normal' | 'hard'>('normal');
+  const [requireCompletion, setRequireCompletion] = useState<boolean>(false);
 
   const addVisualTag = (tag: string) => {
     setVisualPrompt(prev => prev.trim().endsWith(',') ? `${prev.trim()} ${tag}` : `${prev.trim()}, ${tag}`);
@@ -117,7 +129,13 @@ const TapeStudio: React.FC = () => {
           gameRules: customRules || "Standard adventure rules apply.",
           systemInstruction: systemInstruction,
           videoPromptTemplate: videoTemplate,
-          renderMode: renderMode
+          renderMode: renderMode,
+          loadingExperience: loadingType !== 'none' ? {
+            type: loadingType,
+            gameId: selectedGameId || undefined,
+            difficulty: loadingType === 'minigame' ? gameDifficulty : undefined,
+            requireCompletion: loadingType === 'minigame' ? requireCompletion : undefined,
+          } : undefined,
         },
         engineState: {
           history: [
@@ -224,10 +242,167 @@ const TapeStudio: React.FC = () => {
                   </div>
                 )}
               </div>
+
+              {/* 4. Loading Experience */}
+              <div className="bg-black/50 p-4 border border-green-900/50">
+                <h2 className="text-green-400 text-sm uppercase mb-4 font-bold border-b border-green-900/30 pb-1">
+                  4. Loading Experience
+                </h2>
+                <p className="text-green-800 text-xs mb-4">
+                  What happens while the next video generates? (30-90 seconds)
+                </p>
+
+                {/* Type Selection */}
+                <div className="space-y-2 mb-4">
+                  <label className="flex items-center gap-3 cursor-pointer group">
+                    <input
+                      type="radio"
+                      name="loadingType"
+                      value="none"
+                      checked={loadingType === 'none'}
+                      onChange={() => setLoadingType('none')}
+                      className="accent-green-500"
+                    />
+                    <span className="text-green-500 group-hover:text-green-400">
+                      Static Screen (Default)
+                    </span>
+                  </label>
+
+                  <label className="flex items-center gap-3 cursor-pointer group">
+                    <input
+                      type="radio"
+                      name="loadingType"
+                      value="animation"
+                      checked={loadingType === 'animation'}
+                      onChange={() => setLoadingType('animation')}
+                      className="accent-green-500"
+                    />
+                    <span className="text-green-500 group-hover:text-green-400">
+                      Passive Animation (Auto-plays)
+                    </span>
+                  </label>
+
+                  <label className="flex items-center gap-3 cursor-pointer group">
+                    <input
+                      type="radio"
+                      name="loadingType"
+                      value="minigame"
+                      checked={loadingType === 'minigame'}
+                      onChange={() => setLoadingType('minigame')}
+                      className="accent-green-500"
+                    />
+                    <span className="text-green-500 group-hover:text-green-400">
+                      Mini-Game (Interactive)
+                    </span>
+                  </label>
+                </div>
+
+                {/* Game/Animation Selector - Only show if not 'none' */}
+                {loadingType !== 'none' && (
+                  <div className="space-y-4 pt-4 border-t border-green-900/30">
+                    {/* Dropdown for game selection */}
+                    <div>
+                      <label className="text-[10px] text-green-800 uppercase block mb-1">
+                        {loadingType === 'minigame' ? 'Select Game' : 'Select Animation'}
+                      </label>
+                      <select
+                        value={selectedGameId}
+                        onChange={(e) => setSelectedGameId(e.target.value)}
+                        className="w-full bg-black border border-green-900 text-green-500 px-2 py-2 text-sm focus:outline-none focus:border-green-400"
+                      >
+                        <option value="">-- Choose --</option>
+                        {loadingType === 'minigame' && getInteractiveGames().map(game => (
+                          <option key={game.id} value={game.id}>
+                            {game.icon} {game.name} - {game.description}
+                          </option>
+                        ))}
+                        {loadingType === 'animation' && getPassiveAnimations().map(game => (
+                          <option key={game.id} value={game.id}>
+                            {game.icon} {game.name} - {game.description}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    {/* Difficulty - Only for minigames */}
+                    {loadingType === 'minigame' && selectedGameId && (
+                      <div>
+                        <label className="text-[10px] text-green-800 uppercase block mb-1">
+                          Difficulty
+                        </label>
+                        <div className="flex gap-4">
+                          {(['chill', 'normal', 'hard'] as const).map(level => (
+                            <label key={level} className="flex items-center gap-2 cursor-pointer">
+                              <input
+                                type="radio"
+                                name="difficulty"
+                                value={level}
+                                checked={gameDifficulty === level}
+                                onChange={() => setGameDifficulty(level)}
+                                className="accent-green-500"
+                              />
+                              <span className={`text-sm uppercase ${
+                                gameDifficulty === level ? 'text-green-400' : 'text-green-700'
+                              }`}>
+                                {level}
+                              </span>
+                            </label>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Require Completion Toggle - Only for minigames */}
+                    {loadingType === 'minigame' && selectedGameId && (
+                      <label className="flex items-center gap-3 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={requireCompletion}
+                          onChange={(e) => setRequireCompletion(e.target.checked)}
+                          className="accent-green-500 w-4 h-4"
+                        />
+                        <div>
+                          <span className="text-green-500 text-sm">
+                            Require completion to continue
+                          </span>
+                          <p className="text-green-900 text-xs">
+                            Player must finish the game before seeing the next video
+                          </p>
+                        </div>
+                      </label>
+                    )}
+
+                    {/* Preview of selected game */}
+                    {selectedGameId && GAME_REGISTRY[selectedGameId] && (
+                      <div className="bg-green-950/30 border border-green-900/50 p-3 mt-4">
+                        <div className="flex items-center gap-2 mb-2">
+                          <span className="text-2xl">{GAME_REGISTRY[selectedGameId].icon}</span>
+                          <div>
+                            <p className="text-green-400 font-bold text-sm">
+                              {GAME_REGISTRY[selectedGameId].name}
+                            </p>
+                            <p className="text-green-700 text-xs">
+                              {GAME_REGISTRY[selectedGameId].description}
+                            </p>
+                          </div>
+                        </div>
+                        <p className="text-green-900 text-[10px]">
+                          Themes: {GAME_REGISTRY[selectedGameId].themes.join(', ')}
+                        </p>
+                        {!GAME_REGISTRY[selectedGameId].component && (
+                          <p className="text-yellow-600 text-[10px] mt-1">
+                            Coming Soon - Not yet implemented
+                          </p>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
             </div>
             <div className="lg:col-span-8 space-y-6">
               <div className="bg-black/50 p-4 border border-green-900/50">
-                <h2 className="text-green-400 mb-4 uppercase text-sm font-bold border-b border-green-900/30 pb-1">4. The Hook</h2>
+                <h2 className="text-green-400 mb-4 uppercase text-sm font-bold border-b border-green-900/30 pb-1">5. The Hook</h2>
                 <div className="space-y-4">
                   <div>
                     <label className="text-xs text-green-800 uppercase block mb-1">Intro Narrative</label>
@@ -242,7 +417,7 @@ const TapeStudio: React.FC = () => {
               </div>
               <div className="bg-black/50 p-4 border border-green-900/50">
                 <div className="flex justify-between mb-2 border-b border-green-900/30 pb-1">
-                  <h2 className="text-green-400 text-sm uppercase font-bold">5. Choices</h2>
+                  <h2 className="text-green-400 text-sm uppercase font-bold">6. Choices</h2>
                   <button onClick={addChoice} className="text-[10px] bg-green-900 text-black px-2 py-1 font-bold hover:bg-green-600">+ ADD CHOICE</button>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -257,7 +432,7 @@ const TapeStudio: React.FC = () => {
               </div>
               {/* 6. Cover Art Studio */}
               <div className="bg-black/50 p-4 border border-green-900/50">
-                <h2 className="text-green-400 mb-4 uppercase text-sm font-bold border-b border-green-900/30 pb-1">6. Cover Art Studio</h2>
+                <h2 className="text-green-400 mb-4 uppercase text-sm font-bold border-b border-green-900/30 pb-1">7. Cover Art Studio</h2>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="flex flex-col gap-4">

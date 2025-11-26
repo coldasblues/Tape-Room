@@ -22,6 +22,15 @@ export interface GameState {
   history: string[]; // Keep track of narrative for context
 }
 
+// Loading Experience Configuration
+export interface LoadingExperience {
+  type: 'none' | 'animation' | 'minigame';
+  gameId?: string;              // 'sleigh_ride', 'falling_snow', etc.
+  difficulty?: 'chill' | 'normal' | 'hard';
+  requireCompletion?: boolean;  // Must finish game to see video?
+  theme?: string;               // Visual theme override
+}
+
 // The Schema compatible with CLI Factory tools
 export interface TapeFileSchema {
   meta: {
@@ -34,6 +43,7 @@ export interface TapeFileSchema {
     systemInstruction?: string; // Overrides the narrative personality
     videoPromptTemplate?: string; // Overrides how video prompts are constructed
     renderMode?: 'video' | 'slideshow'; // Preferred render mode for this tape
+    loadingExperience?: LoadingExperience; // Mini-game or animation during loading
   };
   engineState: {
     history: string[];
