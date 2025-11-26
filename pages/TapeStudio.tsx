@@ -151,13 +151,13 @@ const TapeStudio: React.FC = () => {
   return (
     <div className="min-h-screen w-full bg-[#050505]">
       <CRTContainer>
-        <div className="h-full w-full overflow-y-auto p-6 pb-24 font-mono">
-          <div className="flex justify-between items-end border-b-2 border-green-900 pb-4 mb-6">
+        <div className="h-full w-full overflow-y-auto p-3 sm:p-6 pb-8 font-mono">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end border-b-2 border-green-900 pb-4 mb-6 gap-2">
             <div>
-              <h1 className="text-4xl text-green-500 font-bold tracking-widest text-glow">TAPE STUDIO</h1>
-              <p className="text-green-800 text-sm uppercase">Cartridge Authoring Tool v1.0</p>
+              <h1 className="text-2xl sm:text-4xl text-green-500 font-bold tracking-widest text-glow">TAPE STUDIO</h1>
+              <p className="text-green-800 text-xs sm:text-sm uppercase">Cartridge Authoring Tool v1.0</p>
             </div>
-            <button onClick={() => navigate('/')} className="text-gray-500 hover:text-green-500 uppercase tracking-wider">[ EXIT TO LOBBY ]</button>
+            <button onClick={() => navigate('/')} className="text-gray-500 hover:text-green-500 uppercase tracking-wider text-xs sm:text-base">[ EXIT ]</button>
           </div>
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             <div className="lg:col-span-4 space-y-6">
@@ -331,8 +331,8 @@ const TapeStudio: React.FC = () => {
           </div>
 
           {/* 7. FINAL FOOTER SUBMIT */}
-          <div className="mt-8 pt-6 border-t border-green-900/30 flex flex-col items-center">
-            <div className="w-full max-w-2xl">
+          <div className="mt-6 pt-4 sm:mt-8 sm:pt-6 border-t border-green-900/30 flex flex-col items-center">
+            <div className="w-full max-w-full sm:max-w-2xl">
               <button
                 disabled={!coverImage || isExporting}
                 onClick={handleExport}

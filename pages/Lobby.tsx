@@ -123,7 +123,6 @@ const Lobby: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [apiStatus, setApiStatus] = useState<'idle' | 'testing' | 'success' | 'error'>('idle');
   const [verificationResult, setVerificationResult] = useState<VerificationResult | null>(null);
-  const [copyStatus, setCopyStatus] = useState<string | null>(null);
 
   // Load Data on Mount
   useEffect(() => {
@@ -131,33 +130,14 @@ const Lobby: React.FC = () => {
       try {
         const [libs, prefs] = await Promise.all([getLibrary(), getSettings()]);
         
-        // CHECK FOR MAGIC LINK (URL Key)
-        const urlParams = new URLSearchParams(window.location.search);
-        const magicKey = urlParams.get('key');
-        
-        let activeSettings = prefs;
-
-        if (magicKey) {
-           // Import key from URL
-           activeSettings = { ...prefs, apiKey: magicKey };
-           await savePreferences(activeSettings);
-           
-           // Clean URL
-           const cleanUrl = window.location.pathname + window.location.hash;
-           window.history.replaceState(null, '', cleanUrl);
-           
-           setError("ACCESS KEY IMPORTED SUCCESSFULLY");
-           setTimeout(() => setError(null), 3000);
-        }
-
         setLibrary(libs);
-        setSettings(activeSettings);
-        
+        setSettings(prefs);
+
         // Check API key status if exists
-        if (activeSettings.apiKey) {
+        if (prefs.apiKey) {
             setApiStatus('idle'); 
             // If OpenRouter, pre-fetch models
-            if (activeSettings.apiKey.startsWith('sk-or-')) {
+            if (prefs.apiKey.startsWith('sk-or-')) {
                loadOpenRouterModels();
             }
         } else {
@@ -259,13 +239,6 @@ const Lobby: React.FC = () => {
     }
   };
 
-  const copyMagicLink = () => {
-    if (!settings.apiKey) return;
-    const link = `${window.location.origin}${window.location.pathname}?key=${settings.apiKey}`;
-    navigator.clipboard.writeText(link);
-    setCopyStatus("LINK COPIED TO CLIPBOARD");
-    setTimeout(() => setCopyStatus(null), 3000);
-  };
 
   // --- Rental/Tape Logic ---
 
@@ -753,22 +726,23 @@ const Lobby: React.FC = () => {
                         </div>
                     </div>
                     
-                    {/* REMOTE ACCESS */}
-                    <div className="mb-8 border border-green-900 p-6 bg-black/50 relative overflow-hidden">
-                        <div className="absolute -right-4 -top-4 bg-green-900 text-black text-xs font-bold px-8 py-1 rotate-45">
+                    {/* REMOTE ACCESS - DISABLED FOR SECURITY */}
+                    <div className="mb-8 border border-gray-800 p-6 bg-black/50 relative overflow-hidden opacity-50">
+                        <div className="absolute inset-0 bg-black/70 z-10 flex items-center justify-center">
+                           <span className="text-yellow-600 text-lg font-bold uppercase tracking-widest border border-yellow-600/50 px-4 py-2 bg-black">Coming Soon</span>
+                        </div>
+                        <div className="absolute -right-4 -top-4 bg-gray-700 text-black text-xs font-bold px-8 py-1 rotate-45">
                            SHARE
                         </div>
-                        <h2 className="text-xl text-green-500 mb-4 uppercase border-b border-green-900/50 pb-2">Remote Access</h2>
-                        <p className="text-green-800 text-sm mb-4">
-                           Generate a "Magic Link" to share this app with your API credentials pre-loaded. 
-                           Anyone with this link can use your key.
+                        <h2 className="text-xl text-gray-600 mb-4 uppercase border-b border-gray-800 pb-2">Remote Access</h2>
+                        <p className="text-gray-700 text-sm mb-4">
+                           Secure sharing feature under development.
                         </p>
-                        <button 
-                           onClick={copyMagicLink}
-                           disabled={!settings.apiKey}
-                           className="w-full border border-dashed border-green-500 text-green-500 py-3 hover:bg-green-900/30 uppercase tracking-widest font-bold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                        <button
+                           disabled={true}
+                           className="w-full border border-dashed border-gray-700 text-gray-600 py-3 uppercase tracking-widest font-bold cursor-not-allowed"
                         >
-                           {copyStatus || (settings.apiKey ? "Copy Magic Link" : "Enter Key First")}
+                           Feature Disabled
                         </button>
                     </div>
 
