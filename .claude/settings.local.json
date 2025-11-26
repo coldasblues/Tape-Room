@@ -1,0 +1,25 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm run dev:*)",
+      "Bash(npm install)",
+      "Bash(npx tsc:*)",
+      "Bash(npm install:*)",
+      "Bash(npm run dev:api:*)",
+      "Bash(for file in *.js routes/*.js middleware/*.js)",
+      "Bash(do mv \"$file\" \"$file%.js.cjs\")",
+      "Bash(done)",
+      "Bash(npm run:*)",
+      "Bash(dir \"C:\\Users\\jshep\\tape-room7\\public\")",
+      "Bash(copy \"C:\\Users\\jshep\\tape-room7\\Old_Fashioned_TV_Static_Video.mp4\" \"C:\\Users\\jshep\\tape-room7\\public\\static.mp4\")",
+      "Bash(fc:*)",
+      "Bash(cat:*)",
+      "Bash(netstat:*)",
+      "Bash(findstr:*)",
+      "Bash(git init:*)",
+      "Bash(git add:*)"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}
