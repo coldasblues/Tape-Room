@@ -3,7 +3,7 @@
  * Routes image/video generation to the best available service
  */
 
-import { GoogleGenAI } from '@google/genai';
+import { GoogleGenAI, SafetyFilterLevel } from '@google/genai';
 import { generateFalImage } from './falService';
 import { getSettings } from './storageService';
 import { verifyAPIKey } from './apiVerificationService';
@@ -78,7 +78,7 @@ const generateGeminiImage = async (prompt: string, apiKey: string): Promise<stri
       config: {
         numberOfImages: 1,
         aspectRatio: '3:4', // Portrait for cartridge covers
-        safetyFilterLevel: 'block_only_high',
+        safetyFilterLevel: SafetyFilterLevel.BLOCK_ONLY_HIGH,
       }
     });
 

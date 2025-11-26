@@ -31,6 +31,9 @@ export interface TapeFileSchema {
     visualStyle?: string; // Persist the art style (e.g. 'vintage_anime')
     author?: string;      // Creator Name
     gameRules?: string;   // "No-Code" Logic Injection (e.g. "This is a horror game")
+    systemInstruction?: string; // Overrides the narrative personality
+    videoPromptTemplate?: string; // Overrides how video prompts are constructed
+    renderMode?: 'video' | 'slideshow'; // Preferred render mode for this tape
   };
   engineState: {
     history: string[];
@@ -58,6 +61,7 @@ export interface AppSettings {
   videoModel: string;  // Key from VIDEO_MODELS
   openRouterModel: string; // Custom model ID for OpenRouter
   selectedModel?: string; // Currently selected model ID for capability checking
+  globalRenderMode?: 'video' | 'slideshow'; // Global render mode override
 }
 
 export interface OpenRouterModel {
